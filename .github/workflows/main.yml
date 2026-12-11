@@ -21,44 +21,63 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Prepare standard Android app layout if needed
+      - name: Prepare standard Android app layout
         run: |
-          if [ ! -f "app/build.gradle.kts" ]; then
-            mkdir -p app/src/main/java/com/chessai/app app/src/main/res/values
-            [ -f "AndroidManifest.xml" ] && mv AndroidManifest.xml app/src/main/AndroidManifest.xml
-            [ -f "MainActivity.kt" ] && mv MainActivity.kt app/src/main/java/com/chessai/app/MainActivity.kt
-            [ -f "StockfishEngine.kt" ] && mv StockfishEngine.kt app/src/main/java/com/chessai/app/StockfishEngine.kt
-            printf 'rootProject.name = "Shnapo12"\ninclude(":app")\n' > settings.gradle.kts
-            cat << 'EOF' > app/build.gradle.kts
-            plugins {
-              id("com.android.application")
-              id("org.jetbrains.kotlin.android") version "1.9.22"
-            }
-            android {
-              namespace = "com.chessai.app"
-              compileSdk = 34
-              defaultConfig {
-                applicationId = "com.chessai.app"
-                minSdk = 24
-                targetSdk = 34
-                versionCode = 1
-                versionName = "1.0"
-              }
-              compileOptions {
-                sourceCompatibility = JavaVersion.VERSION_17
-                targetCompatibility = JavaVersion.VERSION_17
-              }
-              kotlinOptions {
-                jvmTarget = "17"
-              }
-            }
-            dependencies {
-              implementation("androidx.core:core-ktx:1.12.0")
-              implementation("androidx.appcompat:appcompat:1.6.1")
-              implementation("com.google.android.material:material:1.11.0")
-            }
-            EOF
-          fi
+          python3 - << 'PY'
+          import os, shutil
+
+          os.makedirs("app/src/main/java/com/chessai/app", exist_ok=True)
+          os.makedirs("app/src/main/res/values", exist_ok=True)
+
+          moves = {
+              "AndroidManifest.xml": "app/src/main/AndroidManifest.xml",
+              "MainActivity.kt": "app/src/main/java/com/chessai/app/MainActivity.kt",
+              "StockfishEngine.kt": "app/src/main/java/com/chessai/app/StockfishEngine.kt",
+          }
+          for src, dst in moves.items():
+              if os.path.exists(src):
+                  shutil.move(src, dst)
+
+          with open("settings.gradle.kts", "w", encoding="utf-8") as f:
+              f.write('rootProject.name = "Shnapo12"\ninclude(":app")\n')
+
+          if not os.path.exists("app/build.gradle.kts"):
+              gradle_app = '''plugins {
+    id("com.android.application") version "8.2.2"
+    id("org.jetbrains.kotlin.android") version "1.9.22"
+}
+
+android {
+    namespace = "com.chessai.app"
+    compileSdk = 34
+
+    defaultConfig {
+        applicationId = "com.chessai.app"
+        minSdk = 24
+        targetSdk = 34
+        versionCode = 1
+        versionName = "1.0"
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.12.0")
+    implementation("androidx.appcompat:appcompat:1.6.1")
+    implementation("com.google.android.material:material:1.11.0")
+}
+'''
+              with open("app/build.gradle.kts", "w", encoding="utf-8") as f:
+                  f.write(gradle_app)
+          PY
 
       - name: Build Debug APK
         run: gradle assembleDebug --stacktrace
