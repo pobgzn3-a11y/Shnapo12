@@ -27,10 +27,12 @@ jobs:
           if [ -f "AndroidManifest.xml" ]; then mv AndroidManifest.xml app/src/main/AndroidManifest.xml; fi
           if [ -f "MainActivity.kt" ]; then mv MainActivity.kt app/src/main/java/com/chessai/app/MainActivity.kt; fi
           if [ -f "StockfishEngine.kt" ]; then mv StockfishEngine.kt app/src/main/java/com/chessai/app/StockfishEngine.kt; fi
-          printf 'rootProject.name = "Shnapo12"\ninclude(":app")\n' > settings.gradle.kts
-          if [ ! -f "app/build.gradle.kts" ]; then
-            printf 'plugins {\n  id("com.android.application") version "8.2.2"\n  id("org.jetbrains.kotlin.android") version "1.9.22"\n}\nandroid {\n  namespace = "com.chessai.app"\n  compileSdk = 34\n  defaultConfig {\n    applicationId = "com.chessai.app"\n    minSdk = 24\n    targetSdk = 34\n    versionCode = 1\n    versionName = "1.0"\n  }\n  compileOptions {\n    sourceCompatibility = JavaVersion.VERSION_17\n    targetCompatibility = JavaVersion.VERSION_17\n  }\n  kotlinOptions {\n    jvmTarget = "17"\n  }\n}\ndependencies {\n  implementation("androidx.core:core-ktx:1.12.0")\n  implementation("androidx.appcompat:appcompat:1.6.1")\n  implementation("com.google.android.material:material:1.11.0")\n}\n' > app/build.gradle.kts
-          fi
+
+          printf 'pluginManagement {\n  repositories {\n    google()\n    mavenCentral()\n    gradlePluginPortal()\n  }\n}\ndependencyResolutionManagement {\n  repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n  repositories {\n    google()\n    mavenCentral()\n  }\n}\nrootProject.name = "Shnapo12"\ninclude(":app")\n' > settings.gradle.kts
+
+          printf 'plugins {\n  id("com.android.application") version "8.2.2" apply false\n  id("org.jetbrains.kotlin.android") version "1.9.22" apply false\n}\n' > build.gradle.kts
+
+          printf 'plugins {\n  id("com.android.application")\n  id("org.jetbrains.kotlin.android")\n}\nandroid {\n  namespace = "com.chessai.app"\n  compileSdk = 34\n  defaultConfig {\n    applicationId = "com.chessai.app"\n    minSdk = 24\n    targetSdk = 34\n    versionCode = 1\n    versionName = "1.0"\n  }\n  compileOptions {\n    sourceCompatibility = JavaVersion.VERSION_17\n    targetCompatibility = JavaVersion.VERSION_17\n  }\n  kotlinOptions {\n    jvmTarget = "17"\n  }\n}\ndependencies {\n  implementation("androidx.core:core-ktx:1.12.0")\n  implementation("androidx.appcompat:appcompat:1.6.1")\n  implementation("com.google.android.material:material:1.11.0")\n}\n' > app/build.gradle.kts
 
       - name: Build Debug APK
         run: gradle assembleDebug --stacktrace
