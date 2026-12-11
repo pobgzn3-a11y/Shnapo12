@@ -1,0 +1,72 @@
+name: Build Shnapo12 APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare standard Android app layout if needed
+        run: |
+          if [ ! -f "app/build.gradle.kts" ]; then
+            mkdir -p app/src/main/java/com/chessai/app app/src/main/res/values
+            [ -f "AndroidManifest.xml" ] && mv AndroidManifest.xml app/src/main/AndroidManifest.xml
+            [ -f "MainActivity.kt" ] && mv MainActivity.kt app/src/main/java/com/chessai/app/MainActivity.kt
+            [ -f "StockfishEngine.kt" ] && mv StockfishEngine.kt app/src/main/java/com/chessai/app/StockfishEngine.kt
+            printf 'rootProject.name = "Shnapo12"\ninclude(":app")\n' > settings.gradle.kts
+            cat << 'EOF' > app/build.gradle.kts
+            plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android") version "1.9.22"
+            }
+            android {
+              namespace = "com.chessai.app"
+              compileSdk = 34
+              defaultConfig {
+                applicationId = "com.chessai.app"
+                minSdk = 24
+                targetSdk = 34
+                versionCode = 1
+                versionName = "1.0"
+              }
+              compileOptions {
+                sourceCompatibility = JavaVersion.VERSION_17
+                targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                jvmTarget = "17"
+              }
+            }
+            dependencies {
+              implementation("androidx.core:core-ktx:1.12.0")
+              implementation("androidx.appcompat:appcompat:1.6.1")
+              implementation("com.google.android.material:material:1.11.0")
+            }
+            EOF
+          fi
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shnapo12-APK
+          path: '**/*.apk'
+          if-no-files-found: ignore
+          
